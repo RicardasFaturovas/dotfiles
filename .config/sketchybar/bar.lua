@@ -4,13 +4,12 @@ local colors = require("colors")
 sbar.bar({
 	topmost = "window",
 	height = 36,
-	color = colors.bar.bg,
+	alpha = 0,
+	color = 0x00000000,
 	padding_right = 2,
 	padding_left = 2,
 	margin = 6,
 	corner_radius = 12,
 	y_offset = 2,
-	border_color = colors.bar.border,
-	border_width = 2,
 	blur_radius = 10,
 })

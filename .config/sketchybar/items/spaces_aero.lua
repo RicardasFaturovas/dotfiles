@@ -1,7 +1,4 @@
 local colors = require("colors")
-local icons = require("icons")
-local settings = require("settings")
-local app_icons = require("helpers.app_icons")
 
 local LIST_ALL = "aerospace list-workspaces --all"
 local LIST_CURRENT = "aerospace list-workspaces --focused"
@@ -28,7 +25,6 @@ local function getWorkspacesWithApps(callback)
 	end)
 end
 
-
 local function addWorkspaceItem(workspaceName)
 	local space = "workspace_" .. workspaceName
 
@@ -40,11 +36,10 @@ local function addWorkspaceItem(workspaceName)
 			color = colors.muted,
 			highlight_color = colors.pine,
 		},
-		padding_right = 2,
-		padding_left = 2,
+		padding_right = 0,
+		padding_left = 0,
 		background = {
 			color = colors.base,
-			border_width = 1,
 			height = 24,
 			border_color = colors.subtle,
 			corner_radius = 9,
@@ -63,12 +58,12 @@ local function addWorkspaceItem(workspaceName)
 					-- Update item highlight and background
 					spaceItem:set({
 						label = { highlight = isSelected },
-						background = { border_color = isSelected and colors.subtle or colors.subtle }
+						background = { border_color = isSelected and colors.subtle or colors.subtle },
 					})
 					-- Update bracket background only for the current workspace
 					if space == sid then
 						space_bracket:set({
-							background = { border_color = isSelected and colors.muted or colors.transparent }
+							background = { border_color = isSelected and colors.muted or colors.transparent },
 						})
 					end
 				else
@@ -79,11 +74,8 @@ local function addWorkspaceItem(workspaceName)
 	end)
 end
 
-
-
-
 -- Function to add specific Workspaces
-local specificWorkspaces = {"B", "C", "P", "S", "T", "V"}
+local specificWorkspaces = { "B", "C", "P", "S", "T", "V" }
 
 for _, workspaceName in ipairs(specificWorkspaces) do
 	addWorkspaceItem(workspaceName)
@@ -96,7 +88,7 @@ sbar.exec(LIST_CURRENT, function(focusedWorkspaceOutput)
 		local isSelected = sid == "workspace_" .. focusedWorkspaceName
 		space:set({
 			label = { highlight = isSelected },
-			background = { border_color = isSelected and colors.subtle or colors.overlay }
+			background = { border_color = isSelected and colors.subtle or colors.overlay },
 		})
 	end
 end)
