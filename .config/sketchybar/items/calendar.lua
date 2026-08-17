@@ -1,47 +1,28 @@
-local settings = require("settings")
-local colors = require("colors")
+local sbar = require("sketchybar")
+local fonts = require("fonts")
 
-local cal = sbar.add("item", {
+local cal = sbar.add("item", "calendar", {
 	icon = {
-		color = colors.text,
 		font = {
-			style = settings.font.style_map["Bold"],
-			size = 12.0,
+			family = fonts.font_heavy.text,
+			style = fonts.font_heavy.style_map["Regular"],
+			size = fonts.font_heavy.size,
 		},
-		y_offset = -1,
-		padding_right = -2,
+		padding_left = 8,
 	},
 	label = {
-		color = colors.text,
-		width = 96,
-		align = "left",
+		align = "right",
 		font = {
-			style = settings.font.style_map["Black"],
-			size = 14.0,
+			family = fonts.font_heavy.text,
+			style = fonts.font_heavy.style_map["Regular"],
+			size = fonts.font_heavy.size,
 		},
+		padding_right = 10,
 	},
 	position = "right",
-	update_freq = 1,
-	y_offset = 1,
-	padding_left = -2,
+	update_freq = 30,
 })
 
-cal:subscribe({ "forced", "routine", "system_woke" }, function(env)
-	local weekdayNames = {
-		"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
-	}
-	local monthNames = {
-		"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
-	}
-
-	cal:set({
-		icon = weekdayNames[tonumber(os.date("%w")) + 1] ..
-			os.date("%d") .." ".. monthNames[tonumber(os.date("%m"))],
-		label = "｜" .. os.date("%H:%M:%S")
-	})
+cal:subscribe({ "forced", "routine", "system_woke" }, function()
+	cal:set({ icon = os.date("%a %b %d"), label = os.date("%I:%M %p") })
 end)
-
-cal:subscribe("mouse.clicked", function(env)
-	sbar.exec("open -a 'Dato'")
-end)
-

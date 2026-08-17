@@ -1,6 +1,8 @@
 local icons = require("icons")
-local colors = require("colors")
+local colors = require("appearance").colors
 local settings = require("settings")
+local sbar = require("sketchybar")
+local fonts = require("fonts")
 
 -- Execute the event provider binary which provides the event "cpu_update" for
 -- the cpu load data, which is fired every 2.0 seconds.
@@ -8,32 +10,27 @@ sbar.exec("killall cpu_load >/dev/null; $CONFIG_DIR/helpers/event_providers/cpu_
 
 local cpu = sbar.add("graph", "widgets.cpu", 42, {
 	position = "right",
-	graph = { color = colors.pine },
+	graph = { color = colors.blue },
 	background = {
 		height = 22,
 		color = { alpha = 0 },
 		border_color = { alpha = 0 },
 		drawing = true,
 	},
-	icon = {
-		string = icons.cpu,
-		font = {
-			size = 17.0,
-		},
-	},
+	icon = { string = icons.cpu },
 	label = {
 		string = "cpu ??%",
 		font = {
-			family = settings.font.numbers,
-			style = settings.font.style_map["Bold"],
+			family = fonts.font.numbers,
+			style = fonts.font.style_map["Bold"],
 			size = 9.0,
 		},
 		align = "right",
 		padding_right = 0,
-		width = 0,
-		y_offset = 4
+		width = 50,
+		y_offset = 4,
 	},
-	padding_right = settings.paddings + 6
+	padding_right = settings.paddings + 6,
 })
 
 cpu:subscribe("cpu_update", function(env)
@@ -41,14 +38,14 @@ cpu:subscribe("cpu_update", function(env)
 	local load = tonumber(env.total_load)
 	cpu:push({ load / 100. })
 
-	local color = colors.pine
+	local color = colors.blue
 	if load > 30 then
 		if load < 60 then
-			color = colors.highlight
+			color = colors.yellow
 		elseif load < 80 then
-			color = colors.gold
+			color = colors.orange
 		else
-			color = colors.love
+			color = colors.red
 		end
 	end
 
@@ -58,21 +55,17 @@ cpu:subscribe("cpu_update", function(env)
 	})
 end)
 
-cpu:subscribe("mouse.clicked", function(env)
+cpu:subscribe("mouse.clicked", function()
 	sbar.exec("open -a 'Activity Monitor'")
 end)
 
--- Background around the cpu items
+-- Background around the cpu item
 sbar.add("bracket", "widgets.cpu.bracket", { cpu.name }, {
-	background = {
-		color = colors.overlay,
-		border_color = colors.base,
-		border_width = 2,
-	},
+	background = { color = colors.bg1 },
 })
 
 -- Background around the cpu item
 sbar.add("item", "widgets.cpu.padding", {
 	position = "right",
-	width = settings.group_paddings
+	width = settings.group_paddings,
 })

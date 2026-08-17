@@ -1,18 +1,39 @@
-local colors = require("colors")
 local icons = require("icons")
+local settings = require("settings")
+local sbar = require("sketchybar")
 
-local apple = sbar.add("item", {
+local apple = sbar.add("item", "apple", {
 	icon = {
-		font = { size = 20.0 },
+		padding_left = settings.padding.icon_item.icon.padding_left,
+		padding_right = settings.padding.icon_item.icon.padding_right,
 		string = icons.apple,
-		padding_right = 10,
-		padding_left = 10,
-		color = colors.purple,
-		color = colors.rose,
-		y_offset = 1,
 	},
 	label = { drawing = false },
-	padding_left = 1,
-	padding_right = 1,
 	click_script = "$CONFIG_DIR/helpers/menus/bin/menus -s 0",
+	background = { drawing = false },
 })
+
+apple:subscribe("mouse.clicked", function()
+	sbar.animate("tanh", 8, function()
+		apple:set({
+			background = {
+				shadow = {
+					distance = 0,
+				},
+			},
+			y_offset = -4,
+			padding_left = 8,
+			padding_right = 8,
+		})
+		apple:set({
+			background = {
+				shadow = {
+					distance = 4,
+				},
+			},
+			y_offset = 0,
+			padding_left = 4,
+			padding_right = 4,
+		})
+	end)
+end)

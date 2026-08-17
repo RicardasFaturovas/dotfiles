@@ -1,4 +1,5 @@
 require("items.apple")
+require("items.spaces")
 require("items.calendar")
 require("items.widgets")
-require("items.spaces_aero")
+require("items.right")

@@ -1,124 +1,106 @@
-local colors = require("colors")
+local colors = require("appearance").colors
 local icons = require("icons")
 local settings = require("settings")
+local sbar = require("sketchybar")
+local fonts = require("fonts")
 
 local popup_width = 250
 
+-- Volume percentage display
 local volume_percent = sbar.add("item", "widgets.volume1", {
 	position = "right",
 	icon = { drawing = false },
 	label = {
 		string = "??%",
-		font = { family = settings.font.numbers }
+		padding_left = -1,
+		padding_right = settings.padding.icon_label_item.label.padding_right,
+		font = { family = fonts.font.numbers },
+		align = "right",
 	},
-	padding_left = -2,
+	background = { drawing = false },
 })
 
+-- Volume icon display
 local volume_icon = sbar.add("item", "widgets.volume2", {
 	position = "right",
-	padding_right = -1,
 	icon = {
-		width = 0,
-		align = "left",
-	color = colors.muted,
-		font = {
-			style = settings.font.style_map["Regular"],
-			size = 14.0,
-		},
+		color = colors.green, -- Volume icon color
+		font = { size = 14.0 },
+		padding_left = settings.padding.icon_label_item.icon.padding_left,
+		padding_right = settings.padding.icon_item.icon.padding_right - 5,
+		string = icons.volume._100,
 	},
-	label = {
-		width = 25,
-		align = "left",
-		font = {
-			style = settings.font.style_map["Regular"],
-			size = 14.0,
-		},
-	},
+	background = { drawing = false },
+	label = { drawing = false },
 })
 
+-- Bracket for both items
 local volume_bracket = sbar.add("bracket", "widgets.volume.bracket", {
 	volume_icon.name,
-	volume_percent.name
+	volume_percent.name,
 }, {
-	background = {
-	color = colors.overlay,
-	border_color = colors.base,
-		border_width = 2,
-	},
-	popup = { align = "center" }
+	background = { drawing = false },
+	popup = { align = "center" },
 })
 
-sbar.add("item", "widgets.volume.padding", {
-	position = "right",
-	width = settings.group_paddings
-})
-
+-- Volume slider popup
 local volume_slider = sbar.add("slider", popup_width, {
 	position = "popup." .. volume_bracket.name,
 	slider = {
-	highlight_color = colors.pine,
+		highlight_color = colors.accent,
 		background = {
+			color = colors.bg2,
 			height = 6,
-			corner_radius = 3,
-			color = colors.overlay,
 		},
 		knob = {
 			string = "􀀁",
 			drawing = true,
 		},
 	},
-	background = { color = colors.base, height = 2, y_offset = -20 },
-	click_script = 'osascript -e "set volume output volume $PERCENTAGE"'
+	background = {
+		color = colors.bg1,
+		height = 2,
+		padding_left = 12,
+		padding_right = 0,
+	},
+	click_script = 'osascript -e "set volume output volume $PERCENTAGE"',
 })
 
+-- Update volume display
 volume_percent:subscribe("volume_change", function(env)
-	local icon = icons.volume._0
 	local volume = tonumber(env.INFO)
-	sbar.exec("SwitchAudioSource -t output -c", function(result)
-		Current_output_device = result:sub(1, -2)
-		if Current_output_device == "AirPods Max " then
-			icon = "􀺹"
-		elseif Current_output_device == "AirPods2" or Current_output_device == "AirPods von Anna" then
-			icon = "􀟥"
-		elseif Current_output_device == "Arctis Nova Pro Wireless" then
-			icon = "􀑈"
-		elseif Current_output_device == "AirPods4" then
-			icon = "􁄡"
-		elseif Current_output_device == "Ear (2)" then
-			icon = "􀪷"
-		elseif Current_output_device == "iD4" then
-			icon = "􀝎"
-		else
-			if volume > 60 then
-				icon = icons.volume._100
-			elseif volume > 30 then
-				icon = icons.volume._66
-			elseif volume > 10 then
-				icon = icons.volume._33
-			elseif volume > 0 then
-				icon = icons.volume._10
-			end
-		end
+	local icon = icons.volume._0
+	if volume > 90 then
+		icon = icons.volume._100
+	elseif volume > 60 then
+		icon = icons.volume._66
+	elseif volume > 30 then
+		icon = icons.volume._33
+	elseif volume > 0 then
+		icon = icons.volume._10
+	end
 
-		local lead = ""
-		if volume < 10 then
-			lead = "0"
-		end
+	local lead = ""
+	if volume < 10 then
+		lead = "0"
+	end
 
-		volume_icon:set({ label = icon })
-		volume_percent:set({ label = lead .. volume .. "%" })
-		volume_slider:set({ slider = { percentage = volume } })
-	end)
+	-- Update the icon string directly, NOT the label
+	volume_icon:set({ icon = { string = icon } })
+	volume_percent:set({ label = { string = lead .. volume .. "%" } })
+	volume_slider:set({ slider = { percentage = volume } })
 end)
 
 local function volume_collapse_details()
 	local drawing = volume_bracket:query().popup.drawing == "on"
-	if not drawing then return end
+	if not drawing then
+		return
+	end
 	volume_bracket:set({ popup = { drawing = false } })
-	sbar.remove('/volume.device\\.*/')
+	sbar.remove("/volume.device\\.*/")
 end
 
-local Current_audio_device = "None"
+local current_audio_device = "None"
 local function volume_toggle_details(env)
 	if env.BUTTON == "right" then
 		sbar.exec("open /System/Library/PreferencePanes/Sound.prefpane")
@@ -129,26 +111,27 @@ local function volume_toggle_details(env)
 	if should_draw then
 		volume_bracket:set({ popup = { drawing = true } })
 		sbar.exec("SwitchAudioSource -t output -c", function(result)
-			Current_audio_device = result:sub(1, -2)
+			current_audio_device = result:sub(1, -2)
 			sbar.exec("SwitchAudioSource -a -t output", function(available)
-				local current = Current_audio_device
+				local current = current_audio_device
 				local counter = 0
 
-				for device in string.gmatch(available, '[^\r\n]+') do
-					local color = colors.muted
+				for device in string.gmatch(available, "[^\r\n]+") do
+					local color = colors.bg1
 					if current == device then
-						color = colors.text
+						color = colors.white
 					end
 					sbar.add("item", "volume.device." .. counter, {
 						position = "popup." .. volume_bracket.name,
 						width = popup_width,
 						align = "center",
 						label = { string = device, color = color },
-						click_script = 'SwitchAudioSource -s "' ..
-							device ..
-							'" && sketchybar --set /volume.device\\.*/ label.color=' ..
-							colors.grey .. ' --set $NAME label.color=' .. colors.white
-
+						click_script = 'SwitchAudioSource -s "'
+							.. device
+							.. '" && sketchybar --set /volume.device\\.*/ label.color='
+							.. colors.bg1
+							.. " --set $NAME label.color="
+							.. colors.white,
 					})
 					counter = counter + 1
 				end
@@ -160,7 +143,11 @@ local function volume_toggle_details(env)
 end
 
 local function volume_scroll(env)
-	local delta = env.SCROLL_DELTA
+	local delta = env.INFO.delta
+	if not (env.INFO.modifier == "ctrl") then
+		delta = delta * 10.0
+	end
+
 	sbar.exec('osascript -e "set volume output volume (output volume of (get volume settings) + ' .. delta .. ')"')
 end
 
