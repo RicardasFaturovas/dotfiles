@@ -38,6 +38,8 @@ local icons = {
 			back = "􀊑",
 			forward = "􀊓",
 			play_pause = "􀊇",
+			note = "♪",
+			record = "💿",
 		},
 	},
 
@@ -80,6 +82,8 @@ local icons = {
 			back = "",
 			forward = "",
 			play_pause = "",
+			note = "♪",
+			record = "💿",
 		},
 	},
 }
