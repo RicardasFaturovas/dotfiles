@@ -14,6 +14,7 @@ local media = sbar.add("item", "widgets.media", {
 	position = "right",
 	update_freq = 2,
 	drawing = false,
+	background = { drawing = false },
 	icon = {
 		string = icons.media.note,
 		color = colors.blue_bright,

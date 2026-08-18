@@ -113,5 +113,7 @@ end
 sbar.add("bracket", "left", bracket_items, {
 	background = {
 		color = appearance.colors.BASE,
+		border_width = 2,
+		border_color = appearance.colors.SUBTLE,
 	},
 })

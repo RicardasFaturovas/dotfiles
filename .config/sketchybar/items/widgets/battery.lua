@@ -8,6 +8,7 @@ local fonts = require("fonts")
 local battery = sbar.add("item", "widgets.battery", {
 	position = "right",
 	update_freq = 180,
+	background = { drawing = false },
 	icon = {
 		font = { size = 14.0 },
 		padding_left = settings.padding.icon_label_item.icon.padding_left,

@@ -2,6 +2,7 @@ local sbar = require("sketchybar")
 local fonts = require("fonts")
 
 local cal = sbar.add("item", "calendar", {
+	background = { drawing = false },
 	icon = {
 		font = {
 			family = fonts.font_heavy.text,
