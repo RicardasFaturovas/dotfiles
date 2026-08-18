@@ -180,7 +180,7 @@ M.styles = {
 sbar.default({
 	-- Default background properties for the main bar
 	background = {
-		corner_radius = 6,
+		corner_radius = 0,
 		color = M.colors.BASE, -- controls colors for icons
 		height = 32,
 		image = {
@@ -217,7 +217,7 @@ sbar.default({
 		align = "center",
 		background = {
 			border_width = 0,
-			corner_radius = 6,
+			corner_radius = 0,
 			color = M.colors.SURFACE,
 			shadow = { drawing = true },
 		},
