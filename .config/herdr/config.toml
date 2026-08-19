@@ -1,0 +1,29 @@
+# Ported from tmux.conf — see ../tmux/tmux.conf
+
+[theme]
+name = "rose-pine"
+
+[keys]
+prefix = "ctrl+a"
+
+# Panes — mirrors tmux `bind |` (side-by-side) / `bind -` (stacked)
+split_vertical = "prefix+|"
+split_horizontal = "prefix+minus"
+
+# mirrors tmux `bind -r m resize-pane -Z`
+zoom = "prefix+m"
+
+# Pick a URL from the focused pane's scrollback (fzf popup), open in browser.
+[[keys.command]]
+key = "prefix+o"
+type = "popup"
+command = "~/.config/herdr/url-pick.sh"
+width = "80%"
+height = "70%"
+
+[ui]
+pane_borders = true
+agent_panel_sort = "spaces"
+
+[ui.sidebar.agents.rows_by_agent]
+claude = [["state_icon", "workspace", "tab"], ["terminal_title_stripped"], ["agent", "$ctx"]]
