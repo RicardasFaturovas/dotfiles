@@ -4,8 +4,6 @@ local sbar = require("sketchybar")
 
 local WORKSPACES = { "B", "C", "W", "P", "S", "T", "V" }
 
--- Root is used to handle event subscriptions
-local root = sbar.add("item", { drawing = false })
 local workspaces = {}
 local workspace_order = {}
 
@@ -96,7 +94,18 @@ for _, name in ipairs(WORKSPACES) do
 	table.insert(workspace_order, item_name)
 end
 
+local bracket_items = { "apple" }
+for _, item_name in ipairs(workspace_order) do
+	table.insert(bracket_items, item_name)
+end
+sbar.add("bracket", "left", bracket_items, {
+	background = { color = appearance.colors.BASE },
+})
+
 updateWorkspaces()
+
+-- Root is used to handle event subscriptions.
+local root = sbar.add("item", { drawing = false })
 
 -- AeroSpace triggers this custom event (see aerospace.toml exec-on-workspace-change)
 -- whenever the focused workspace changes.
@@ -104,16 +113,3 @@ root:subscribe("aerospace_workspace_change", updateWorkspaces)
 
 -- Subscribe to front app changes too, so the icon line refreshes when windows move
 root:subscribe("front_app_switched", updateWorkspaces)
-
-local bracket_items = { "apple" }
-for _, item_name in ipairs(workspace_order) do
-	table.insert(bracket_items, item_name)
-end
-
-sbar.add("bracket", "left", bracket_items, {
-	background = {
-		color = appearance.colors.BASE,
-		border_width = 2,
-		border_color = appearance.colors.SUBTLE,
-	},
-})
