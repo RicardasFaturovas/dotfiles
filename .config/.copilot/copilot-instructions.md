@@ -1,0 +1,1 @@
+- In all interactions and commit messages be extremely concise and sacrifice gramar for the sake of conciseness.

@@ -1,0 +1,12 @@
+theme = "rose-pine"
+speed = 1.00
+eq_preset = "Rock"
+eq = [5, 4, 2, -1, -2, 2, 4, 5, 5, 5]
+visualizer = "ClassicPeak"
+repeat = "All"
+
+[ytmusic]
+enabled = true
+client_id = "REDACTED-set-your-own-google-oauth-client-id"
+client_secret = "REDACTED-set-your-own-google-oauth-client-secret"
+cookies_from  = "firefox"
