@@ -2,7 +2,7 @@ local appearance = require("appearance")
 local app_icons = require("helpers.app_icons")
 local sbar = require("sketchybar")
 
-local WORKSPACES = { "B", "C", "W", "P", "S", "T", "V" }
+local WORKSPACES = { "B", "C", "M", "P", "S", "T", "V" }
 
 local workspaces = {}
 local workspace_order = {}
@@ -20,43 +20,65 @@ local function iconLine(apps)
 	return icon_line
 end
 
+-- Splits a tab-separated omniwmctl `--format tsv` line into its columns.
+local function tsvColumns(line)
+	local columns = {}
+	for column in (line .. "\t"):gmatch("(.-)\t") do
+		table.insert(columns, column)
+	end
+	return columns
+end
+
 local function updateWorkspaces()
-	sbar.exec("aerospace list-workspaces --monitor all --empty no", function(non_empty_output)
-		local non_empty = {}
-		for name in non_empty_output:gmatch("[^\r\n]+") do
-			non_empty[name] = true
+	sbar.exec("omniwmctl query workspaces --format tsv", function(ws_output)
+		local focused = {}
+		local window_counts = {}
+		local first_row = true
+		for line in ws_output:gmatch("[^\r\n]+") do
+			if first_row then
+				first_row = false
+			else
+				local columns = tsvColumns(line)
+				local name, is_current, counts = columns[2], columns[5], columns[7]
+				if name then
+					focused[name] = is_current == "yes"
+					window_counts[name] = tonumber(counts and counts:match("total=(%d+)")) or 0
+				end
+			end
 		end
 
-		sbar.exec("aerospace list-workspaces --focused", function(focused_output)
-			local focused = focused_output:match("[^\r\n]+")
-
-			sbar.exec("aerospace list-windows --all --format '%{workspace}|%{app-name}'", function(windows_output)
-				local apps_by_workspace = {}
-				for line in windows_output:gmatch("[^\r\n]+") do
-					local workspace, app = line:match("^(.-)|(.*)$")
+		sbar.exec("omniwmctl query windows --format tsv", function(windows_output)
+			local apps_by_workspace = {}
+			local first_win_row = true
+			for line in windows_output:gmatch("[^\r\n]+") do
+				if first_win_row then
+					first_win_row = false
+				else
+					local columns = tsvColumns(line)
+					local app, workspace = columns[3], columns[5]
 					if workspace and app then
 						apps_by_workspace[workspace] = apps_by_workspace[workspace] or {}
 						table.insert(apps_by_workspace[workspace], app)
 					end
 				end
+			end
 
-				for _, name in ipairs(WORKSPACES) do
-					local workspace = workspaces[name]
-					if workspace then
-						local is_active = name == focused
-						local has_windows = non_empty[name] or is_active
-						local label_string = (apps_by_workspace[name] and iconLine(apps_by_workspace[name])) or " —"
+			for _, name in ipairs(WORKSPACES) do
+				local workspace = workspaces[name]
+				if workspace then
+					local is_active = focused[name] or false
+					local has_windows = (window_counts[name] or 0) > 0
+					local label_string = (apps_by_workspace[name] and iconLine(apps_by_workspace[name])) or " —"
 
-						sbar.animate("tanh", 10, function()
-							workspace:set({
-								drawing = has_windows,
-								icon = { highlight = is_active },
-								label = { highlight = is_active, string = label_string },
-							})
-						end)
-					end
+					sbar.animate("tanh", 10, function()
+						workspace:set({
+							drawing = has_windows,
+							icon = { highlight = is_active },
+							label = { highlight = is_active, string = label_string },
+						})
+					end)
 				end
-			end)
+			end
 		end)
 	end)
 end
@@ -68,7 +90,7 @@ for _, name in ipairs(WORKSPACES) do
 
 	local workspace = sbar.add("item", item_name, {
 		background = style.background,
-		click_script = "aerospace workspace " .. name,
+		click_script = "omniwmctl workspace focus-name " .. name,
 		drawing = false, -- Hide all items at first
 		icon = {
 			color = style.icon.color,
@@ -107,9 +129,10 @@ updateWorkspaces()
 -- Root is used to handle event subscriptions.
 local root = sbar.add("item", { drawing = false })
 
--- AeroSpace triggers this custom event (see aerospace.toml exec-on-workspace-change)
--- whenever the focused workspace changes.
-root:subscribe("aerospace_workspace_change", updateWorkspaces)
+-- Fired by the omniwm-sketchybar-bridge LaunchAgent, which watches omniwm's
+-- IPC (`omniwmctl watch active-workspace,windows-changed`) and re-triggers this
+-- event whenever the focused workspace or window set changes.
+root:subscribe("omniwm_workspace_change", updateWorkspaces)
 
 -- Subscribe to front app changes too, so the icon line refreshes when windows move
 root:subscribe("front_app_switched", updateWorkspaces)

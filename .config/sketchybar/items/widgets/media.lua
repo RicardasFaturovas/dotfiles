@@ -39,34 +39,6 @@ local media = sbar.add("item", "widgets.media", {
 local BUTTON_ROW_WIDTH = 150
 local CENTER_PULL_BACK = -BUTTON_ROW_WIDTH
 
-sbar.add("item", {
-	position = "popup." .. media.name,
-	width = 50,
-	y_offset = -50,
-	icon = { string = icons.media.back, align = "center", width = 50 },
-	label = { drawing = false },
-	background = { color = colors.SURFACE },
-	click_script = NOWPLAYING_CLI .. " previous",
-})
-sbar.add("item", {
-	position = "popup." .. media.name,
-	width = 50,
-	y_offset = -50,
-	icon = { string = icons.media.play_pause, align = "center", width = 50 },
-	label = { drawing = false },
-	background = { color = colors.SURFACE },
-	click_script = NOWPLAYING_CLI .. " togglePlayPause",
-})
-sbar.add("item", {
-	position = "popup." .. media.name,
-	width = 50,
-	y_offset = -50,
-	icon = { string = icons.media.forward, align = "center", width = 50 },
-	label = { drawing = false },
-	background = { color = colors.SURFACE },
-	click_script = NOWPLAYING_CLI .. " next",
-})
-
 local popup_art = sbar.add("item", "widgets.media.popup_art", {
 	position = "popup." .. media.name,
 	width = BUTTON_ROW_WIDTH,
@@ -109,6 +81,39 @@ local popup_title = sbar.add("item", "widgets.media.popup_title", {
 	background = { color = colors.SURFACE },
 })
 
+-- Declared after popup_art/popup_title (rather than in visual top-to-bottom
+-- order) so these are last in the popup's item stack: sketchybar's popup hit
+-- box for a flow item spans the full popup height regardless of y_offset, so
+-- since these buttons overlap popup_art/popup_title's x-range, whichever is
+-- added last wins hit-testing. Buttons need the click, so they go last.
+sbar.add("item", {
+	position = "popup." .. media.name,
+	width = 50,
+	y_offset = -50,
+	icon = { string = icons.media.back, align = "center", width = 50 },
+	label = { drawing = false },
+	background = { color = colors.SURFACE },
+	click_script = NOWPLAYING_CLI .. " previous",
+})
+sbar.add("item", {
+	position = "popup." .. media.name,
+	width = 50,
+	y_offset = -50,
+	icon = { string = icons.media.play_pause, align = "center", width = 50 },
+	label = { drawing = false },
+	background = { color = colors.SURFACE },
+	click_script = NOWPLAYING_CLI .. " togglePlayPause",
+})
+sbar.add("item", {
+	position = "popup." .. media.name,
+	width = 50,
+	y_offset = -50,
+	icon = { string = icons.media.forward, align = "center", width = 50 },
+	label = { drawing = false },
+	background = { color = colors.SURFACE },
+	click_script = NOWPLAYING_CLI .. " next",
+})
+
 -- `sbar.exec`'s callback relays results to Lua over a Mach message sent from
 -- the forked child that ran the command; that send silently never arrives
 -- whenever the child talks to mediaremoted over XPC first (i.e. any
@@ -149,8 +154,13 @@ end
 -- `nowplaying-cli get bundleIdentifier` is broken on 2.1.0 (always null even
 -- when get-raw's kMRMediaRemoteNowPlayingInfoClientBundleIdentifier is set),
 -- so bundle id, title, artist and playback rate are all pulled from get-raw.
-local function poll_media()
-	os.execute(NOWPLAYING_CLI .. " get-raw > " .. nowplaying_cache .. " 2>/dev/null")
+-- `nowplaying-cli get-raw` itself takes ~2-3s to return (mediaremoted XPC
+-- round-trip), which is longer than update_freq, so running it in the
+-- foreground would block sketchybar's main thread almost continuously.
+-- Backgrounding it (`&`) lets os.execute return immediately; the read below
+-- picks up whatever the previous poll wrote (or a fresh write that lands
+-- moments later), trading a poll cycle of staleness for a responsive UI.
+local function read_media_cache()
 	sbar.exec("grep -E 'NowPlayingInfo(Title|Artist|ClientBundleIdentifier|BundleIdentifier)' " .. nowplaying_cache, function(result)
 		local title = result:match('"kMRMediaRemoteNowPlayingInfoTitle"%s*:%s*"(.-)"')
 		local artist = result:match('"kMRMediaRemoteNowPlayingInfoArtist"%s*:%s*"(.-)"')
@@ -168,6 +178,11 @@ local function poll_media()
 		popup_title:set({ label = artist .. " - " .. title })
 		update_artwork()
 	end)
+end
+
+local function poll_media()
+	os.execute(NOWPLAYING_CLI .. " get-raw > " .. nowplaying_cache .. " 2>/dev/null &")
+	sbar.delay(1, read_media_cache)
 end
 
 media:subscribe({ "routine", "system_woke" }, poll_media)

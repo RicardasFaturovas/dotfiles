@@ -6,8 +6,8 @@ local sbar = require("sketchybar")
 sbar.bar({
 	color = colors.colors.TRANSPARENT,
 	height = settings.height,
-	padding_right = 12,
-	padding_left = 12,
+	padding_right = 9,
+	padding_left = 9,
 	sticky = "on",
 	topmost = "window",
 	y_offset = 5,

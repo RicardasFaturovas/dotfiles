@@ -1,3 +1,4 @@
+onboarding = false
 # Ported from tmux.conf — see ../tmux/tmux.conf
 
 [theme]
